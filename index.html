@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Public Schools: Enrollment and Closure by County, 2014-2024</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.0/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.14.0/css/all.css">
+    <link href="https://fonts.googleapis.com/css?family=Lora" rel="stylesheet">
+    <style>
+        html,
+        body,
+        #map {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            background: #fff;
+        }
+
+        /* legend */
+        .legend {
+            font-family: 'Lora', Georgia, serif;
+            line-height: 40px;
+            font-size: 16px;
+            width: 230px;
+            color: #100d0a;
+            padding: 6px 8px;
+            background: rgba(250, 248, 243, 0.95);
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.2);
+            border-radius: 5px;
+        }
+
+        /* legend colors */
+        .legend i {
+            width: 20px;
+            height: 20px;
+            float: left;
+            margin-right: 8px;
+            opacity: 0.9;
+        }
+
+        .legend .legend-title {
+            font-weight: bold;
+            line-height: 24px;
+            margin-bottom: 6px;
+        }
+
+        .legend p {
+            font-size: 14px;
+            line-height: 20px;
+            margin: 0;
+        }
+
+        /* title */
+        #title {
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            max-width: 520px;
+            text-align: center;
+            z-index: 1000;
+            font-family: 'Lora', Georgia, serif;
+            padding: 8px 12px;
+        }
+
+        #title h1 {
+            margin: 0;
+            font-size: 26px;
+            line-height: 32px;
+            color: #fff;
+            text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+        }
+
+
+        #subtitle {
+            margin-top: 4px;
+            font-size: 18px;
+            line-height: 24px;
+            font-style: italic;
+            color: #fff;
+            text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+        }
+
+        /* hover popup */
+        .leaflet-tooltip {
+            font-family: 'Lora', Georgia, serif;
+            font-size: 16px;
+            background: #faf8f3;
+            color: #100d0a;
+            border: none;
+            border-radius: 5px;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .leaflet-tooltip:before {
+            display: none;
+        }
+
+
+        /* search box */
+        .search-box input {
+            width: 250px;
+            box-sizing: border-box;
+            padding: 8px 12px;
+            font-family: 'Lora', Georgia, serif;
+            font-size: 16px;
+            background: rgba(250, 248, 243, 0.95);
+            color: #100d0a;
+            border: none;
+            border-radius: 5px;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.2);
+        }
+
+
+        .info-box {
+            font-family: 'Lora', Georgia, serif;
+            padding: 6px 4px;
+        }
+
+        .info-box a,
+        .info-box button {
+            display: block;
+            font-family: inherit;
+            font-size: 22px;
+            line-height: 30px;
+            color: #fff;
+            text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+            background: none;
+            border: none;
+            padding: 4px 0;
+            cursor: pointer;
+            text-align: left;
+            text-decoration: underline;
+        }
+
+        .info-box a,
+        .info-box button {
+            transition: color 0.2s;
+        }
+
+        .info-box a:hover,
+        .info-box button:hover {
+            color: #8af0f0;
+            text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+        }
+
+        /* attribution */
+        #attrib {
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 900;
+            font-family: 'Lora', Georgia, serif;
+            font-size: 12px;
+            color: #100d0a;
+            background: rgba(250, 248, 243, 0.95);
+            padding: 3px 10px;
+            border-radius: 5px;
+            white-space: nowrap;
+        }
+
+
+        #about {
+            display: none;
+            position: absolute;
+            inset: 0;
+            z-index: 2000;
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        #about .box {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 560px;
+            max-width: 90%;
+            max-height: 80%;
+            overflow-y: auto;
+            box-sizing: border-box;
+            padding: 18px 24px;
+            font-family: 'Lora', Georgia, serif;
+            font-size: 15px;
+            line-height: 22px;
+            color: #100d0a;
+            background: #faf8f3;
+            border-radius: 5px;
+            box-shadow: 0 0 25px rgba(0, 0, 0, 0.4);
+        }
+
+        #about h2 {
+            margin: 0 0 8px;
+            font-size: 20px;
+        }
+
+        #about p {
+            margin: 0 0 10px;
+        }
+
+        #about button {
+            font-family: inherit;
+            font-size: 15px;
+            padding: 5px 14px;
+            cursor: pointer;
+        }
+
+        /* layers toggle */
+        .leaflet-control-layers-toggle {
+            width: auto !important;
+            height: auto !important;
+            background-image: none !important;
+            padding: 9px 16px;
+            font-size: 18px;
+            font-weight: bold;
+            line-height: 24px;
+            color: #1f9aa3 !important;
+            background-color: rgba(250, 248, 243, 0.95) !important;
+            border-radius: 5px;
+        }
+
+        .leaflet-control-layers-toggle:before {
+            content: 'Map layers  \25B8';
+            white-space: nowrap;
+        }
+
+        /* layer toggle popup */
+        .leaflet-control-layers-list {
+            padding: 4px 6px;
+        }
+
+        .leaflet-control-layers-base label {
+            font-size: 19px;
+            line-height: 32px;
+            cursor: pointer;
+        }
+
+        .leaflet-control-layers-selector {
+            width: 18px;
+            height: 18px;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        /* layer menu heading*/
+        .layer-heading {
+            font-size: 17px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .leaflet-control-layers {
+            font-family: 'Lora', Georgia, serif;
+            background: rgba(250, 248, 243, 0.95);
+            color: #100d0a;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.2);
+            border: none;
+            border-radius: 5px;
+        }
+    </style>
+    <script src="https://unpkg.com/leaflet@1.7.0/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-ajax/2.1.0/leaflet.ajax.min.js"></script>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.1.0/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chroma-js/1.3.4/chroma.min.js"></script>
+</head>
+
+<body>
+    <div id="map"></div>
+    <div id="title">
+        <h1>Public Schools: Enrollment and Closure by County, 2014-2024</h1>
+        <div id="subtitle"></div>
+    </div>
+    <!-- attribution  -->
+    <div id="attrib">Tiles &copy; Esri | Schools: NCES Common Core of Data &amp; EDGE | Counties: U.S. Census Bureau |
+        <a href="https://leafletjs.com" style="color:#100d0a">Leaflet</a> | Map by Blythe Crady</div>
+
+    <div id="about">
+        <div class="box">
+            <h2>About This Map</h2>
+            <p> This map shows how the number of public schools and their enrollment has changed from 2014 - 2024, symbolized at the county level. 
+                This is important because school closures can have a big impact on local communities, and declining enrollment puts financial strain
+                 on school districts, creating an incentive to close them. This map was inspired by the AP News article "School closures are 
+                 accelerating in US, but more financial pain lies ahead", written by Neal Morton.</p>
+            <p><b>Data.</b> School directory and enrollment (membership) files from the NCES Common Core of Data for
+                2014-15 and 2024-25; school locations from NCES EDGE; county boundaries from the U.S. Census Bureau.
+                School layers were joined by their NCES ID, aggregated to the county level by location, and then totalled by county in ArcGIS Pro.</p>
+            <p><b>Limitations.</b> 
+                Schools that have been renumbered would count as a closure and an opening, which skews the data for the percentage of schools closed layer. Adult education and online schools are excluded from the dataset.
+            </p>
+            <p>Link to Github repository <a
+                    </p>
+            <button id="about-close">Close</button>
+        </div>
+    </div>
+    <script>
+        // map
+        var mymap = L.map('map', {
+            center: [41.5, -98.5],
+            zoom: 4,
+            zoomSnap: 0.25,
+            maxZoom: 18,
+            minZoom: 3,
+            detectRetina: true,
+            preferCanvas: true,
+            attributionControl: false,
+            zoomControl: false
+        });
+        // zoom buttons 
+        L.control.zoom({
+            position: 'topright'
+        }).addTo(mymap);
+
+        // search box
+        var searchCtl = L.control({
+            position: 'topleft'
+        });
+        searchCtl.onAdd = function () {
+            var div = L.DomUtil.create('div', 'search-box');
+            div.innerHTML =
+                '<input id="q" list="names" placeholder="Search for a county"><datalist id="names"></datalist>';
+            L.DomEvent.disableClickPropagation(div);
+            return div;
+        };
+        searchCtl.addTo(mymap);
+
+        // basemap 
+        var basemap = L.tileLayer(
+            'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+                minZoom: 0,
+                maxZoom: 18,
+                maxNativeZoom: 16,
+                attribution: 'Tiles &copy; Esri'
+            });
+        basemap.addTo(mymap);
+
+        // class colors
+        var diverge = ['#ff6f9c', '#d9588a', '#a8548f', '#7a6cb8', '#4a8fd0', '#3fc0d0', '#8af0f0'];
+        var rose = ['#4a2a42', '#6c3158', '#93406c', '#b84f7e', '#e8789a', '#ff9db8', '#ffd0dc'];
+        // color for counties with no data
+        var noData = '#b8b2a7';
+
+        // layers
+
+        var metrics = [{
+            
+                name: 'Net school count change (number)',
+              
+                title: 'Net change in number of schools, 2014 to 2024',
+                
+                field: 'Nd',
+               
+                breaks: [-6, -2, 0, 1, 3, 7],
+            
+                colors: diverge,
+              
+                unit: '',
+               
+                labels: ['-7 or fewer', '-6 to -3', '-2 to -1', 'No net change', '+1 to +2', '+3 to +6',
+                    '+7 or more'
+                ]
+            },
+            {
+                name: 'Share of schools closed (%)',
+                title: 'Share of 2014 schools that have since closed',
+                field: 'cl_pct',
+                
+                breaks: [1, 5, 10, 15, 25, 40],
+                colors: rose,
+                unit: '%',
+                labels: ['None closed', '1% to 5%', '5% to 10%', '10% to 15%', '15% to 25%', '25% to 40%',
+                    '40% or more'
+                ],
+             
+                noLabel: 'No schools in 2014'
+            },
+            {
+                name: 'Enrollment change (%)',
+                title: 'Enrollment change, 2014 to 2024',
+                field: 'pct',
+                
+                breaks: [-20, -10, -3, 3, 10, 25],
+                colors: diverge,
+                unit: '%'
+            },
+            {
+                name: 'Students per school change (%)',
+                title: 'Percent change in students per school, 2014 to 2024',
+                field: 'Spp_pct',
+                
+                breaks: [-25, -12, -4, 4, 12, 25],
+                colors: diverge,
+                unit: '%',
+                noLabel: 'Fewer than 3 schools'
+            }
+        ];
+        
+        var current = metrics[0];
+
+        // adds + tp legend
+        function sgn(v, unit) {
+            var s = (v > 0 ? '+' : '') + (Math.round(v * 10) / 10);
+            return s + unit;
+        }
+
+        // create legend text
+        function classLabels(m) {
+            if (m.labels) return m.labels;
+            var b = m.breaks,
+                out = [];
+            out.push('Below ' + sgn(b[0], m.unit));
+            for (var i = 1; i < b.length; i++) {
+                out.push(sgn(b[i - 1], m.unit) + ' to ' + sgn(b[i], m.unit));
+            }
+            out.push(sgn(b[b.length - 1], m.unit) + ' or more');
+            return out;
+        }
+
+        // assigns colors
+        function setColor(v, m) {
+            if (v === null || v === undefined || isNaN(v)) {
+                return noData;
+            }
+            for (var i = 0; i < m.breaks.length; i++) {
+                if (v < m.breaks[i]) {
+                    return m.colors[i];
+                }
+            }
+            return m.colors[m.colors.length - 1];
+        }
+
+        function style(feature) {
+            return {
+                fillColor: setColor(feature.properties[current.field], current),
+                fillOpacity: 1,
+                weight: 0.4,
+                opacity: 1,
+                color: '#141414',
+            };
+        }
+
+        // format numbers
+        function num(v) {
+            return (v === null || v === undefined) ? 'n/a' : Number(v).toLocaleString('en-US');
+        }
+
+        // load and draw county data
+        var countiesLayer = L.geoJson.ajax("assets/counties.geojson", {
+            style: style,
+            // hover 
+            onEachFeature: function (feature, layer) {
+                layer.on({
+                    // fat border hover
+                    mouseover: function (e) {
+                        e.target.setStyle({
+                            weight: 2
+                        });
+                        e.target.bringToFront();
+                    },
+                    mouseout: function (e) {
+                        countiesLayer.resetStyle(e.target);
+                    }
+                });
+                var p = feature.properties;
+                // hover text
+                layer.bindTooltip(function () {
+                    var v = p[current.field];
+                    var val = (v === null || v === undefined) ? (current.noLabel || 'No data') :
+                        sgn(v, current.unit);
+                    return '<b>' + p.NAMELSAD + ', ' + p.STUSPS + '</b><br>' +
+                        current.title + ': ' + val +
+                        '<br>Students: ' + num(p.SUM_ENR14) + ' to ' + num(p.SUM_ENR24) +
+                        '<br>Schools: ' + num(p.SUM_IS14_N) + ' to ' + num(p.SUM_IS24_N) +
+                        '<br>Closed: ' + num(p.SUM_CL_N) + ' | Opened: ' + num(p.SUM_OP_N);
+                }, {
+                    sticky: true,
+                    direction: 'right'
+                });
+            },
+            attribution: 'Schools &copy; NCES Common Core of Data &amp; EDGE | Counties from the U.S. Census Bureau | Map by Blythe Crady'
+        }).addTo(mymap);
+
+        // county search dropdown list
+        var byName = {};
+        countiesLayer.on('data:loaded', function () {
+            var opts = '';
+            countiesLayer.eachLayer(function (l) {
+                var p = l.feature.properties;
+                var key = p.NAMELSAD + ', ' + p.STUSPS;
+                byName[key] = l;
+                opts += '<option value="' + key + '">';
+            });
+            document.getElementById('names').innerHTML = opts;
+        });
+
+        // zooms to the county searched for
+        function goToCounty() {
+            var l = byName[document.getElementById('q').value];
+            if (!l) return;
+            mymap.fitBounds(l.getBounds(), {
+                maxZoom: 8
+            });
+            l.setStyle({
+                weight: 3
+            });
+            l.bringToFront();
+            l.openTooltip(l.getBounds().getCenter());
+            setTimeout(function () {
+                countiesLayer.resetStyle(l);
+            }, 4000);
+        }
+        document.getElementById('q').addEventListener('input', goToCounty);
+        document.getElementById('q').addEventListener('change', goToCounty);
+
+        // legend box 
+        var legend = L.control({
+            position: 'bottomright'
+        });
+
+        legend.onAdd = function () {
+            var div = L.DomUtil.create('div', 'legend');
+            return div;
+        };
+
+        // rewrites legend for selected layer
+        function updateLegend() {
+            var div = legend.getContainer();
+            var labels = classLabels(current);
+            var html = '<div class="legend-title">' + current.title + '</div>';
+            for (var i = current.colors.length - 1; i >= 0; i--) {
+                html += '<i style="background: ' + current.colors[i] + '; opacity: 1"></i><p>' + labels[i] + '</p>';
+            }
+            html += '<i style="background: ' + noData + '; opacity: 1"></i><p>' + (current.noLabel || 'No data') +
+                '</p>';
+            div.innerHTML = html;
+            document.getElementById('subtitle').textContent = current.title;
+        }
+
+        legend.addTo(mymap);
+        updateLegend();
+
+        // layer menu
+        var choices = {};
+        metrics.forEach(function (m) {
+            m.group = L.layerGroup();
+            choices[m.name] = m.group;
+        });
+        metrics[0].group.addTo(mymap);
+        var layerCtl = L.control.layers(choices, null, {
+            position: 'topleft',
+            collapsed: true
+        }).addTo(mymap);
+        layerCtl.getContainer().querySelector('.leaflet-control-layers-list')
+            .insertAdjacentHTML('afterbegin', '<div class="layer-heading">Map layers (one at a time)</div>');
+
+        // changes colors and legend when new layer
+        mymap.on('baselayerchange', function (e) {
+            current = metrics.filter(function (m) {
+                return m.name === e.name;
+            })[0];
+            countiesLayer.setStyle(style);
+            updateLegend();
+        });
+
+        // bottom left links
+        var infoCtl = L.control({
+            position: 'bottomleft'
+        });
+        infoCtl.onAdd = function () {
+            var div = L.DomUtil.create('div', 'info-box');
+            div.innerHTML =
+                '<a href="https://apnews.com/article/education-school-closures-16c5cc6be682d7ce3d2e5eb056fb65c9" target="_blank" rel="noopener">Read the article</a>' +
+                '<button id="about-btn">About this map</button>';
+            L.DomEvent.disableClickPropagation(div);
+            return div;
+        };
+        infoCtl.addTo(mymap);
+
+        // open and close about 
+        document.getElementById('about-btn').addEventListener('click', function () {
+            document.getElementById('about').style.display = 'block';
+        });
+        document.getElementById('about-close').addEventListener('click', function () {
+            document.getElementById('about').style.display = 'none';
+        });
+        document.getElementById('about').addEventListener('click', function (e) {
+            if (e.target === this) this.style.display = 'none';
+        });
+    </script>
+</body>
+
+</html>
